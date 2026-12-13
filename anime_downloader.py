@@ -53,7 +53,9 @@ def download_episode(
     """Download an episode from /episode-videos/{id}/download with quality fallback."""
     parsed_download_link = urlparse(download_link)
     headers = {
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,video/mp4,*/*;q=0.8",
+        "Accept": (
+            "text/html,application/xhtml+xml,application/xml;q=0.9,video/mp4,*/*;q=0.8"
+        ),
         "Referer": f"{parsed_download_link.scheme}://{parsed_download_link.netloc}/",
     }
 
@@ -63,7 +65,7 @@ def download_episode(
             response = None
 
             for quality in DOWNLOAD_QUALITIES:
-                res = scraper.get(
+                download_response = scraper.get(
                     f"{download_link}?quality={quality}",
                     stream=True,
                     headers=headers,
@@ -71,27 +73,18 @@ def download_episode(
                     allow_redirects=True,
                 )
 
-                content_type = res.headers.get("Content-Type", "").lower()
+                content_type = download_response.headers.get("Content-Type", "").lower()
                 if (
-                    res.status_code == HTTP_STATUS_OK
+                    download_response.status_code == HTTP_STATUS_OK
                     and "text/html" not in content_type
                 ):
-                    response = res
+                    response = download_response
                     break
 
-                logging.warning(
-                    "Episode %s (%sp) returned status %s (%s)",
-                    episode_number,
-                    quality,
-                    res.status_code,
-                    content_type,
-                )
-                res.close()
+                download_response.close()
 
             if response is None:
                 pass
-#                msg = f"No valid MP4 stream found for episode {episode_number}"
-#                raise requests.RequestException(msg)
 
         except requests.RequestException as req_err:
             logging.warning(
