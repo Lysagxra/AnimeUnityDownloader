@@ -10,6 +10,7 @@
 - Supports [batch downloading](https://github.com/Lysagxra/AnimeUnityDownloader?tab=readme-ov-file#batch-download) via a list of URLs.
 - Supports downloading a [specified range of episodes](https://github.com/Lysagxra/AnimeUnityDownloader?tab=readme-ov-file#single-anime-download).
 - Supports [custom download location](https://github.com/Lysagxra/AnimeUnityDownloader/tree/main?tab=readme-ov-file#file-download-location).
+- Supports [audio language selection (SUB / DUB)](#language-selection-sub--dub) via `--lang` or automatic detection from episode URLs.
 - Tracks download progress with a progress bar.
 - Automatically creates a directory structure for organized storage.
 
@@ -64,6 +65,14 @@ cd AnimeUnityDownloader
 ```bash
 pip install -r requirements.txt
 ```
+
+Or, if you use [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv sync
+```
+
+Then prefix script commands with `uv run` (e.g., `uv run python3 anime_downloader.py ...`).
 
 ## Single Anime Download
 
