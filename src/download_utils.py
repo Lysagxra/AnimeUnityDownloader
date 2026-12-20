@@ -26,6 +26,15 @@ def remove_special_characters(input_string: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_.-]", "", input_string)
 
 
+def candidate_download_url(base_download_url: str, quality: str | None) -> str:
+    """Build a candidate download link with an optional quality parameter."""
+    return (
+        f"{base_download_url}?quality={quality}"
+        if quality is not None
+        else base_download_url
+    )
+
+
 def get_episode_filename(
     download_link: str,
     response: Response | None = None,

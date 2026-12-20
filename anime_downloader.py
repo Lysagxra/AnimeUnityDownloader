@@ -29,6 +29,7 @@ from src.config import (
 from src.crawler.crawler import Crawler
 from src.crawler.crawler_utils import validate_url
 from src.download_utils import (
+    candidate_download_url,
     get_episode_filename,
     remove_special_characters,
     run_in_parallel,
@@ -67,13 +68,8 @@ def download_episode(
             response = None
 
             for quality in DOWNLOAD_QUALITIES:
-                candidate_download_link = (
-                    f"{download_link}?quality={quality}"
-                    if quality is not None
-                    else download_link
-                )
                 download_response = scraper.get(
-                    candidate_download_link,
+                    candidate_download_url(download_link, quality),
                     stream=True,
                     headers=headers,
                     timeout=20,
