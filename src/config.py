@@ -36,7 +36,7 @@ TASK_COLOR = "cyan"   # The color to be used for task-related messages.
 BATCH_SIZE = 120      # The maximum number of episodes the API allows per request.
 CRAWLER_WORKERS = 8   # The maximum number of worker threads for crawling tasks.
 DOWNLOAD_WORKERS = 2  # The maximum number of worker threads for downloading tasks.
-DOWNLOAD_QUALITIES = (1080, 720, 480, 360)
+DOWNLOAD_QUALITIES = (1080, 720, 576, 480, 360, 240, None)
 DEFAULT_LANGUAGE = "jpn"
 LANGUAGE_ALIASES = {
     "it": "ita",

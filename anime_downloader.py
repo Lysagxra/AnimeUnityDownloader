@@ -67,8 +67,13 @@ def download_episode(
             response = None
 
             for quality in DOWNLOAD_QUALITIES:
+                candidate_download_link = (
+                    f"{download_link}?quality={quality}"
+                    if quality is not None
+                    else download_link
+                )
                 download_response = scraper.get(
-                    f"{download_link}?quality={quality}",
+                    candidate_download_link,
                     stream=True,
                     headers=headers,
                     timeout=20,
@@ -86,7 +91,7 @@ def download_episode(
                 download_response.close()
 
             if response is None:
-                pass
+                continue
 
         except requests.RequestException as req_err:
             logging.warning(

@@ -49,15 +49,19 @@ def _safe_float(value: str) -> float | None:
 
 
 def _append_unseen_episodes(
-    target: list[dict], seen_ids: set[int], chunk: list[dict],
+    target: list[dict],
+    seen_ids: set[int],
+    chunk: list[dict],
 ) -> None:
     """Append episodes from a chunk to the target list if not already seen."""
-    for ep in chunk:
-        ep_id = ep.get("id")
-        if ep_id not in seen_ids:
-            if ep_id is not None:
-                seen_ids.add(ep_id)
-            target.append(ep)
+    for episode in chunk:
+        episode_id = episode.get("id")
+
+        if episode_id not in seen_ids:
+            if episode_id is not None:
+                seen_ids.add(episode_id)
+
+            target.append(episode)
 
 
 class Crawler:
@@ -150,6 +154,7 @@ class Crawler:
         for episode in episode_infos:
             videos = episode.get("videos") or []
             visible = [v for v in videos if not v.get("is_hidden")] or videos
+
             for video in visible:
                 raw_language = video.get("language")
                 if raw_language:
@@ -177,13 +182,11 @@ class Crawler:
 
         available_text = ", ".join(available_languages)
         other_languages = [
-            lang for lang in available_languages if lang != self.language
+            language for language in available_languages if language != self.language
         ]
-        if other_languages:
-            hint = f" (use --lang {other_languages[0]} to switch)"
-        else:
-            hint = ""
-
+        hint = (
+            f" (use --lang {other_languages[0]} to switch)" if other_languages else ""
+        )
         Console().print(
             f"Language: {self.language} | Available: {available_text}{hint}",
         )
@@ -242,8 +245,7 @@ class Crawler:
             return all_episode_infos
 
         episode_api_url = (
-            f"https://{self.host_domain}/api/anime/"
-            f"{self.props['anime']['id']}/episodes"
+            f"https://{self.host_domain}/api/anime/{self.props['anime']['id']}/episodes"
         )
         loaded_used = False
 
