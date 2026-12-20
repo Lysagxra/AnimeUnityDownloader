@@ -1,0 +1,25 @@
+[project]
+name = "animeunity-downloader"
+version = "1.0.9"
+description = "A Python-based tool for downloading anime series from AnimeUnity."
+readme = "README.md"
+requires-python = ">=3.10,<3.15"
+dependencies = [
+    "beautifulsoup4==4.14.3",
+    "Brotli==1.1.0",
+    "cloudscraper==1.2.71",
+    "fake-useragent==2.2.0",
+    "httpx==0.28.1",
+    "requests==2.32.5",
+    "rich==14.2.0",
+    "urllib3==2.6.3",
+]
+
+[dependency-groups]
+dev = [
+    "pylint",
+    "ruff",
+]
+
+[tool.uv]
+package = false
