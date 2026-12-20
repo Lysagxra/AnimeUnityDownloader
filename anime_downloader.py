@@ -22,12 +22,12 @@ import requests
 from rich.live import Live
 
 from src.config import (
-    DEFAULT_LANGUAGE,
     DOWNLOAD_QUALITIES,
     HTTP_STATUS_OK,
     parse_arguments,
 )
 from src.crawler.crawler import Crawler
+from src.crawler.crawler_utils import validate_url
 from src.download_utils import (
     get_episode_filename,
     remove_special_characters,
@@ -41,6 +41,8 @@ from src.general_utils import (
     prepare_cloudscraper_session,
 )
 from src.progress_utils import create_progress_bar, create_progress_table
+
+logger = logging.getLogger(__name__)
 
 
 def download_episode(
@@ -149,21 +151,30 @@ async def process_anime_download(
     episodes_range: tuple = (None, None),
     episodes: list[int] | None = None,
     custom_path: str | None = None,
-    language: str = DEFAULT_LANGUAGE,
+    language: str | None = None,
 ) -> None:
     """Process the download of an anime from the specified URL."""
-    soup = fetch_page_httpx(url)
+    normalized_url = validate_url(url)
+    soup = fetch_page_httpx(normalized_url)
     crawler = Crawler(
-        url=url,
+        url=normalized_url,
         episodes_range=episodes_range,
         episodes=episodes,
         soup=soup,
         language=language,
     )
-    anime_name = crawler.extract_anime_name(soup, url)
+    anime_name = crawler.extract_anime_name(soup, normalized_url)
+    collected_episodes = await crawler.collect_episodes()
+    if not collected_episodes:
+        logger.warning(
+            "No episodes available to download for '%s' in language '%s'.",
+            anime_name,
+            crawler.language,
+        )
+        return
+
     download_path = create_download_directory(anime_name, custom_path=custom_path)
-    episodes = await crawler.collect_episodes()
-    download_anime(anime_name, episodes, download_path)
+    download_anime(anime_name, collected_episodes, download_path)
 
 
 def parse_episodes_list(episodes_raw: list[str] | None) -> list[int] | None:

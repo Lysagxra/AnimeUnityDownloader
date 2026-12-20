@@ -11,6 +11,8 @@ import logging
 import re
 from typing import TYPE_CHECKING
 
+from rich.console import Console
+
 from src.config import (
     ANIME_NAME_PATTERN,
     BATCH_SIZE,
@@ -25,6 +27,7 @@ from .crawler_utils import (
     extract_host_domain,
     extract_inertia_props,
     fetch_with_retries,
+    normalize_language,
     validate_episode_range,
     validate_url,
 )
@@ -33,6 +36,7 @@ if TYPE_CHECKING:
     from bs4 import BeautifulSoup
 
 HEADERS = prepare_headers()
+logger = logging.getLogger(__name__)
 
 
 def _safe_float(value: str) -> float | None:
@@ -42,6 +46,18 @@ def _safe_float(value: str) -> float | None:
 
     except (ValueError, TypeError):
         return None
+
+
+def _append_unseen_episodes(
+    target: list[dict], seen_ids: set[int], chunk: list[dict],
+) -> None:
+    """Append episodes from a chunk to the target list if not already seen."""
+    for ep in chunk:
+        ep_id = ep.get("id")
+        if ep_id not in seen_ids:
+            if ep_id is not None:
+                seen_ids.add(ep_id)
+            target.append(ep)
 
 
 class Crawler:
@@ -57,7 +73,7 @@ class Crawler:
         episodes_range: tuple,
         episodes: list[int] | None = None,
         soup: BeautifulSoup | None = None,
-        language: str = DEFAULT_LANGUAGE,
+        language: str | None = None,
     ) -> None:
         """Initialize the crawler."""
         page_soup = soup if soup is not None else fetch_page_httpx(validate_url(url))
@@ -70,7 +86,7 @@ class Crawler:
         self.start_episode = episodes_range[0]
         self.end_episode = episodes_range[1]
         self.episodes = episodes
-        self.language = language.lower()
+        self.language = self._resolve_language(language)
         self.semaphore = asyncio.Semaphore(CRAWLER_WORKERS)
 
     async def collect_video_urls(self) -> list[str]:
@@ -127,7 +143,51 @@ class Crawler:
         logging.error("Could not extract anime name from any source")
         return None
 
+    @staticmethod
+    def extract_available_languages(episode_infos: list[dict]) -> list[str]:
+        """Collect unique normalized languages available across episodes."""
+        languages: set[str] = set()
+        for episode in episode_infos:
+            videos = episode.get("videos") or []
+            visible = [v for v in videos if not v.get("is_hidden")] or videos
+            for video in visible:
+                raw_language = video.get("language")
+                if raw_language:
+                    languages.add(normalize_language(str(raw_language)))
+
+        return sorted(languages)
+
     # Private methods
+    def _resolve_language(self, language: str | None) -> str:
+        """Resolve preferred audio language from CLI argument or page props."""
+        if language:
+            return normalize_language(language)
+
+        page_video = self.props.get("video") or {}
+        page_language = page_video.get("language")
+        if page_language:
+            return normalize_language(str(page_language))
+
+        return DEFAULT_LANGUAGE
+
+    def _display_language_info(self, available_languages: list[str]) -> None:
+        """Print selected and available audio languages to the console."""
+        if not available_languages:
+            return
+
+        available_text = ", ".join(available_languages)
+        other_languages = [
+            lang for lang in available_languages if lang != self.language
+        ]
+        if other_languages:
+            hint = f" (use --lang {other_languages[0]} to switch)"
+        else:
+            hint = ""
+
+        Console().print(
+            f"Language: {self.language} | Available: {available_text}{hint}",
+        )
+
     def _get_num_episodes(self) -> int:
         """Retrieve total number of episodes for the selected media."""
         loaded = self.props.get("loadedEpisodes") or {}
@@ -145,58 +205,84 @@ class Crawler:
             (
                 video
                 for video in visible
-                if str(video.get("language", "")).lower() == self.language
+                if normalize_language(str(video.get("language", ""))) == self.language
             ),
-            visible[0],
+            None,
         )
-        return chosen.get("id")
+        if chosen is not None:
+            return chosen.get("id")
 
-    async def _get_episode_ids(self) -> list[tuple[int, str]]:
-        """Fetch pairs (episode_video_id, episode_number) across paginated chunks."""
+        available = sorted(
+            {
+                normalize_language(str(video.get("language", "")))
+                for video in visible
+                if video.get("language")
+            },
+        )
+        logger.warning(
+            "Episode %s is not available in '%s' (available: %s); skipping.",
+            episode_info.get("number", "?"),
+            self.language,
+            ", ".join(available) or "none",
+        )
+        return None
+
+    async def _fetch_all_episode_infos(self) -> list[dict]:
+        """Fetch episode records across all tabs in order, reusing loaded data."""
         loaded = self.props.get("loadedEpisodes") or {}
-        all_episode_infos: list[dict] = list(loaded.get("episodes") or [])
-        seen_ids = {ep["id"] for ep in all_episode_infos if "id" in ep}
+        loaded_episodes = list(loaded.get("episodes") or [])
+        loaded_start = int(loaded.get("start") or 1)
+        tab_size = int(loaded.get("tab_size") or BATCH_SIZE)
 
-        anime_id = self.props["anime"]["id"]
-        episode_api_url = f"https://{self.host_domain}/api/anime/{anime_id}/episodes"
-        start = len(all_episode_infos) + 1
+        all_episode_infos: list[dict] = []
+        seen_ids: set[int] = set()
 
-        while start <= self._get_num_episodes():
+        if self._get_num_episodes() <= 0:
+            _append_unseen_episodes(all_episode_infos, seen_ids, loaded_episodes)
+            return all_episode_infos
+
+        episode_api_url = (
+            f"https://{self.host_domain}/api/anime/"
+            f"{self.props['anime']['id']}/episodes"
+        )
+        loaded_used = False
+
+        for tab_start in range(1, self._get_num_episodes() + 1, tab_size):
+            if tab_start == loaded_start and loaded_episodes:
+                _append_unseen_episodes(all_episode_infos, seen_ids, loaded_episodes)
+                loaded_used = True
+                continue
+
             response = await fetch_with_retries(
                 episode_api_url,
                 self.semaphore,
                 headers=HEADERS,
-                params={"start": start},
+                params={"start": tab_start},
             )
             if not response:
-                break
+                continue
 
             payload = response.json()
             chunk = (
                 payload if isinstance(payload, list) else payload.get("episodes", [])
             )
-            if not chunk:
-                break
+            _append_unseen_episodes(all_episode_infos, seen_ids, chunk)
 
-            added = 0
-            for ep in chunk:
-                if ep.get("id") not in seen_ids:
-                    seen_ids.add(ep["id"])
-                    all_episode_infos.append(ep)
-                    added += 1
+        if not loaded_used and loaded_episodes:
+            _append_unseen_episodes(all_episode_infos, seen_ids, loaded_episodes)
 
-            if added == 0:
-                break
+        return all_episode_infos
 
-            start += int(loaded.get("tab_size") or BATCH_SIZE)
+    async def _get_episode_ids(self) -> list[tuple[int, str]]:
+        """Fetch pairs (episode_video_id, episode_number) across paginated chunks."""
+        all_episode_infos = await self._fetch_all_episode_infos()
+        self._display_language_info(self.extract_available_languages(all_episode_infos))
 
-        results: list[tuple[int, str]] = []
-        for info in all_episode_infos:
-            video_id = self._select_video_id(info)
-            if video_id is not None:
-                results.append((video_id, str(info["number"])))
-
-        return results
+        return [
+            (video_id, str(info["number"]))
+            for info in all_episode_infos
+            if (video_id := self._select_video_id(info)) is not None
+        ]
 
     async def _collect_episode_ids(self) -> list[tuple[int, str]]:
         """Retrieve (episode ID, episode number) pairs from a given URL."""
