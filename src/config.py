@@ -21,7 +21,7 @@ URLS_FILE = "URLs.txt"         # The file containing URLs to process.
 # ============================
 # Regex patterns to extract download URL and the anime name
 DOWNLOAD_LINK_PATTERN = r"window\.downloadUrl\s*=\s*'(https?:\/\/[^\s']+)'"
-ANIME_NAME_PATTERN = r"/anime/\d+-(.+)$"
+ANIME_NAME_PATTERN = r"/anime/\d+-([^/?#]+)"
 
 # Regex patterns to rebuild the HLS master playlist URL when no direct link is exposed
 HLS_PLAYLIST_URL_PATTERN = r"url:\s*'(https?:\/\/[^\s']+\/playlist\/[^\s']+)'"
@@ -38,6 +38,20 @@ CRAWLER_WORKERS = 8   # The maximum number of worker threads for crawling tasks.
 DOWNLOAD_WORKERS = 2  # The maximum number of worker threads for downloading tasks.
 DOWNLOAD_QUALITIES = (1080, 720, 480, 360)
 DEFAULT_LANGUAGE = "jpn"
+LANGUAGE_ALIASES = {
+    "it": "ita",
+    "ita": "ita",
+    "italian": "ita",
+    "dub": "ita",
+    "jp": "jpn",
+    "ja": "jpn",
+    "jpn": "jpn",
+    "japanese": "jpn",
+    "sub": "jpn",
+    "en": "eng",
+    "eng": "eng",
+    "english": "eng",
+}
 
 # Constants for file sizes, expressed in bytes
 KB = 1024
@@ -126,6 +140,15 @@ def add_common_arguments(parser: ArgumentParser) -> None:
         help="The directory where the downloaded content will be saved.",
     )
     parser.add_argument(
+        "--lang",
+        type=str,
+        default=None,
+        help=(
+            "Preferred audio language track (e.g., ita, jpn). "
+            "If omitted, auto-detects from the anime or episode URL."
+        ),
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=get_version_string(),
@@ -164,13 +187,6 @@ def setup_parser(
                 "Example: --episodes 1,3,7,12 or --episodes 1 3 7 12"
             ),
         )
-        parser.add_argument(
-            "--lang",
-            type=str,
-            default=DEFAULT_LANGUAGE,
-            help="Preferred audio language track (e.g., jpn, ita).",
-        )
-
     add_common_arguments(parser)
     return parser
 

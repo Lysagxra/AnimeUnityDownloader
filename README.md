@@ -10,6 +10,7 @@
 - Supports [batch downloading](https://github.com/Lysagxra/AnimeUnityDownloader?tab=readme-ov-file#batch-download) via a list of URLs.
 - Supports downloading a [specified range of episodes](https://github.com/Lysagxra/AnimeUnityDownloader?tab=readme-ov-file#single-anime-download).
 - Supports [custom download location](https://github.com/Lysagxra/AnimeUnityDownloader/tree/main?tab=readme-ov-file#file-download-location).
+- Supports [audio language selection (SUB / DUB)](#language-selection-sub--dub) via `--lang` or automatic detection from episode URLs.
 - Tracks download progress with a progress bar.
 - Automatically creates a directory structure for organized storage.
 
@@ -65,6 +66,14 @@ cd AnimeUnityDownloader
 pip install -r requirements.txt
 ```
 
+Or, if you use [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv sync
+```
+
+Then prefix script commands with `uv run` (e.g., `uv run python3 anime_downloader.py ...`).
+
 ## Single Anime Download
 
 To download a single anime, you can use the `anime_downloader.py` script.
@@ -74,13 +83,14 @@ To download a single anime, you can use the `anime_downloader.py` script.
 Run the script followed by the anime URL you want to download:
 
 ```bash
-python3 anime_downloader.py <anime_url> [--start <start_episode>] [--end <end_episode>] [--episodes <episode_list>]
+python3 anime_downloader.py <anime_url> [--start <start_episode>] [--end <end_episode>] [--episodes <episode_list>] [--lang <language>]
 ```
 
 - `<anime_url>`: The URL of the anime series.
 - `--start <start_episode>`: The starting episode number (optional).
 - `--end <end_episode>`: The ending episode number (optional).
 - `--episodes <episode_list>`: Comma or space separated list of specific episode numbers to download.
+- `--lang <language>`: Preferred audio language track (e.g., `ita`, `jpn`; aliases like `it`, `dub`, `ja`, `sub` are also supported). If omitted, the language is auto-detected from the anime or episode URL. Episodes missing the selected language are skipped with a warning.
 
 ### Examples
 
@@ -115,6 +125,22 @@ python3 anime_downloader.py https://www.animeunity.to/anime/1517-yuru-yuri --epi
 
 This is useful when you already have some episodes and only need to download the missing ones, avoiding re-downloading an entire range.
 
+### Language Selection (SUB / DUB)
+
+On the updated AnimeUnity interface, you can specify the audio language using `--lang` or by pasting a specific episode URL where the language is already selected.
+
+To download Italian episodes using the anime series URL:
+```bash
+python3 anime_downloader.py https://animeunity.cv/anime/7784-ranma-2024-3 --lang ita
+```
+
+Alternatively, you can paste an episode URL directly after selecting Italian on AnimeUnity. This will automatically download the full series in that language:
+```bash
+python3 anime_downloader.py https://animeunity.cv/anime/7784-ranma-2024-3/110416
+```
+
+Note: The `--lang` flag overrides the language selected in the URL. For example, adding `--lang jpn` to an Italian episode URL will force the download of the Japanese track.
+
 ## Batch Download
 
 ### Usage
@@ -135,8 +161,16 @@ https://www.animeunity.to/anime/2598-made-in-abyss
 2. Run the main script via the command line:
 
 ```bash
-python3 main.py
+python3 main.py [--lang <language>]
 ```
+
+You can set the preferred audio language for all URLs in `URLs.txt` using the `--lang` flag:
+
+```bash
+python3 main.py --lang ita
+```
+
+When `--lang` is omitted, each URL in `URLs.txt` auto-detects its language from the linked anime/episode page (so pasting an Italian episode URL downloads the full series in Italian).
 
 ## File Download Location
 

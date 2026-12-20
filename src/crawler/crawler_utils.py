@@ -23,6 +23,7 @@ from src.config import (
     BASE_HEADERS,
     DOWNLOAD_LINK_PATTERN,
     HTTP_STATUS_FORBIDDEN,
+    LANGUAGE_ALIASES,
     prepare_headers,
 )
 from src.general_utils import prepare_cloudscraper_session
@@ -63,6 +64,12 @@ def extract_host_domain(url: str) -> str:
     """Extract the host/domain name from a given URL."""
     parsed_url = urlparse(url)
     return parsed_url.netloc
+
+
+def normalize_language(language: str) -> str:
+    """Normalize a language code or common alias (e.g., 'it'/'dub' -> 'ita')."""
+    normalized = language.strip().lower()
+    return LANGUAGE_ALIASES.get(normalized, normalized)
 
 
 def extract_name_from_title_tag(title_tag: Tag) -> str:
