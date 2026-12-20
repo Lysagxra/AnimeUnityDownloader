@@ -16,7 +16,6 @@ import logging
 import random
 import time
 from pathlib import Path
-from urllib.parse import urlparse
 
 import requests
 from rich.live import Live
@@ -29,6 +28,7 @@ from src.config import (
 from src.crawler.crawler import Crawler
 from src.crawler.crawler_utils import validate_url
 from src.download_utils import (
+    build_download_headers,
     candidate_download_url,
     get_episode_filename,
     remove_special_characters,
@@ -54,14 +54,6 @@ def download_episode(
     retries: int = 4,
 ) -> None:
     """Download an episode from /episode-videos/{id}/download with quality fallback."""
-    parsed_download_link = urlparse(download_link)
-    headers = {
-        "Accept": (
-            "text/html,application/xhtml+xml,application/xml;q=0.9,video/mp4,*/*;q=0.8"
-        ),
-        "Referer": f"{parsed_download_link.scheme}://{parsed_download_link.netloc}/",
-    }
-
     for attempt in range(retries):
         try:
             scraper = prepare_cloudscraper_session()
@@ -71,11 +63,10 @@ def download_episode(
                 download_response = scraper.get(
                     candidate_download_url(download_link, quality),
                     stream=True,
-                    headers=headers,
+                    headers=build_download_headers(download_link),
                     timeout=20,
                     allow_redirects=True,
                 )
-
                 content_type = download_response.headers.get("Content-Type", "").lower()
                 if (
                     download_response.status_code == HTTP_STATUS_OK
@@ -89,13 +80,12 @@ def download_episode(
             if response is None:
                 continue
 
-        except requests.RequestException as req_err:
+        except requests.RequestException:
             logging.warning(
-                "Attempt %d/%d failed for episode %s: %s",
+                "Attempt %d/%d failed for episode %s",
                 attempt + 1,
                 retries,
                 episode_number,
-                req_err,
             )
             if attempt < retries - 1:
                 time.sleep(10 * (attempt + 1) + random.uniform(1, 2))  # noqa: S311

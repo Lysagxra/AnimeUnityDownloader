@@ -7,7 +7,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
 
 from .config import (
     DOWNLOAD_WORKERS,
@@ -24,6 +24,17 @@ if TYPE_CHECKING:
 def remove_special_characters(input_string: str) -> str:
     """Remove special characters from the input string."""
     return re.sub(r"[^a-zA-Z0-9_.-]", "", input_string)
+
+
+def build_download_headers(download_link: str) -> dict:
+    """Build HTTP headers for a download request."""
+    parsed_download_link = urlparse(download_link)
+    return {
+        "Accept": (
+            "text/html,application/xhtml+xml,application/xml;q=0.9,video/mp4,*/*;q=0.8"
+        ),
+        "Referer": f"{parsed_download_link.scheme}://{parsed_download_link.netloc}/",
+    }
 
 
 def candidate_download_url(base_download_url: str, quality: str | None) -> str:
