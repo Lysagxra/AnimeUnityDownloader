@@ -152,10 +152,7 @@ class Crawler:
         """Collect unique normalized languages available across episodes."""
         languages: set[str] = set()
         for episode in episode_infos:
-            videos = episode.get("videos") or []
-            visible = [v for v in videos if not v.get("is_hidden")] or videos
-
-            for video in visible:
+            for video in episode.get("videos") or []:
                 raw_language = video.get("language")
                 if raw_language:
                     languages.add(normalize_language(str(raw_language)))
@@ -203,22 +200,22 @@ class Crawler:
         if not videos:
             return None
 
-        visible = [video for video in videos if not video.get("is_hidden")] or videos
-        chosen = next(
-            (
-                video
-                for video in visible
-                if normalize_language(str(video.get("language", ""))) == self.language
-            ),
-            None,
-        )
-        if chosen is not None:
+        matching = [
+            video
+            for video in videos
+            if normalize_language(str(video.get("language", ""))) == self.language
+        ]
+        if matching:
+            chosen = next(
+                (video for video in matching if not video.get("is_hidden")),
+                matching[0],
+            )
             return chosen.get("id")
 
         available = sorted(
             {
                 normalize_language(str(video.get("language", "")))
-                for video in visible
+                for video in videos
                 if video.get("language")
             },
         )
