@@ -11,6 +11,7 @@
 - Supports downloading a [specified range of episodes](https://github.com/Lysagxra/AnimeUnityDownloader?tab=readme-ov-file#single-anime-download).
 - Supports [custom download location](https://github.com/Lysagxra/AnimeUnityDownloader/tree/main?tab=readme-ov-file#file-download-location).
 - Supports [audio language selection (SUB / DUB)](#language-selection-sub--dub) via `--lang` or automatic detection from episode URLs.
+- Automatically skips episodes already downloaded for the selected language (use `--overwrite` to re-download).
 - Tracks download progress with a progress bar.
 - Automatically creates a directory structure for organized storage.
 
@@ -83,7 +84,7 @@ To download a single anime, you can use the `anime_downloader.py` script.
 Run the script followed by the anime URL you want to download:
 
 ```bash
-python3 anime_downloader.py <anime_url> [--start <start_episode>] [--end <end_episode>] [--episodes <episode_list>] [--lang <language>]
+python3 anime_downloader.py <anime_url> [--start <start_episode>] [--end <end_episode>] [--episodes <episode_list>] [--lang <language>] [--overwrite]
 ```
 
 - `<anime_url>`: The URL of the anime series.
@@ -91,6 +92,7 @@ python3 anime_downloader.py <anime_url> [--start <start_episode>] [--end <end_ep
 - `--end <end_episode>`: The ending episode number (optional).
 - `--episodes <episode_list>`: Comma or space separated list of specific episode numbers to download.
 - `--lang <language>`: Preferred audio language track (e.g., `ita`, `jpn`; aliases like `it`, `dub`, `ja`, `sub` are also supported). If omitted, the language is auto-detected from the anime or episode URL. Episodes missing the selected language are skipped with a warning.
+- `--overwrite`: Re-download episodes even if matching files already exist in the download folder for the selected language. By default, already-downloaded episodes are skipped automatically (interrupted downloads are written to `.part` files and removed on failure).
 
 ### Examples
 
@@ -161,7 +163,7 @@ https://www.animeunity.to/anime/2598-made-in-abyss
 2. Run the main script via the command line:
 
 ```bash
-python3 main.py [--lang <language>]
+python3 main.py [--lang <language>] [--overwrite]
 ```
 
 You can set the preferred audio language for all URLs in `URLs.txt` using the `--lang` flag:
@@ -171,6 +173,8 @@ python3 main.py --lang ita
 ```
 
 When `--lang` is omitted, each URL in `URLs.txt` auto-detects its language from the linked anime/episode page (so pasting an Italian episode URL downloads the full series in Italian).
+
+Note that adding `--overwrite` forces re-downloading existing episodes across all URLs in `URLs.txt`.
 
 ## File Download Location
 

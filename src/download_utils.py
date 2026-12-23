@@ -88,23 +88,30 @@ def get_chunk_size(file_size: int) -> int:
 
 def save_file_with_progress(
     response: Response,
-    final_path: str,
+    final_path: str | Path,
     task_info: tuple,
 ) -> None:
     """Save a file to the specified path while tracking and updating progress."""
     job_progress, task, overall_task = task_info
+    target_path = Path(final_path)
+    temp_path = target_path.with_name(f"{target_path.name}.part")
     file_size = int(response.headers.get("Content-Length", -1))
     chunk_size = get_chunk_size(file_size)
     total_downloaded = 0
 
-    with Path(final_path).open("wb") as file:
-        for chunk in response.iter_content(chunk_size=chunk_size):
-            if chunk:
-                file.write(chunk)
-                total_downloaded += len(chunk)
-                if file_size > 0:
-                    progress_percentage = (total_downloaded / file_size) * 100
-                    job_progress.update(task, completed=progress_percentage)
+    try:
+        with temp_path.open("wb") as file:
+            for chunk in response.iter_content(chunk_size=chunk_size):
+                if chunk:
+                    file.write(chunk)
+                    total_downloaded += len(chunk)
+                    if file_size > 0:
+                        progress_percentage = (total_downloaded / file_size) * 100
+                        job_progress.update(task, completed=progress_percentage)
+        temp_path.replace(target_path)
+    except BaseException:
+        temp_path.unlink(missing_ok=True)
+        raise
 
     job_progress.update(task, completed=100, visible=False)
     job_progress.advance(overall_task)

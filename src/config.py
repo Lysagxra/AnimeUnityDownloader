@@ -22,6 +22,9 @@ URLS_FILE = "URLs.txt"         # The file containing URLs to process.
 # Regex patterns to extract download URL and the anime name
 DOWNLOAD_LINK_PATTERN = r"window\.downloadUrl\s*=\s*'(https?:\/\/[^\s']+)'"
 ANIME_NAME_PATTERN = r"/anime/\d+-([^/?#]+)"
+EXISTING_EPISODE_PATTERN = (
+    r"_Ep_(?P<number>[^_]+?)(?:_(?P<tag>SUB_[A-Z]+|[A-Z]+))?\.mp4$"
+)
 
 # Regex patterns to rebuild the HLS master playlist URL when no direct link is exposed
 HLS_PLAYLIST_URL_PATTERN = r"url:\s*'(https?:\/\/[^\s']+\/playlist\/[^\s']+)'"
@@ -146,6 +149,15 @@ def add_common_arguments(parser: ArgumentParser) -> None:
         help=(
             "Preferred audio language track (e.g., ita, jpn). "
             "If omitted, auto-detects from the anime or episode URL."
+        ),
+    )
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        default=False,
+        help=(
+            "Re-download episodes even if they already exist "
+            "in the download folder."
         ),
     )
     parser.add_argument(

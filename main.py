@@ -23,11 +23,16 @@ async def process_urls(
     urls: list[str],
     custom_path: str | None = None,
     language: str | None = None,
+    *,
+    overwrite: bool = False,
 ) -> None:
     """Validate and downloads items for a list of URLs."""
     for url in urls:
         await process_anime_download(
-            url, custom_path=custom_path, language=language,
+            url,
+            custom_path=custom_path,
+            language=language,
+            overwrite=overwrite,
         )
 
 
@@ -39,7 +44,12 @@ async def main() -> None:
 
     # Read and process URLs, ignoring empty lines
     urls = [url.strip() for url in read_file(URLS_FILE) if url.strip()]
-    await process_urls(urls, custom_path=args.custom_path, language=args.lang)
+    await process_urls(
+        urls,
+        custom_path=args.custom_path,
+        language=args.lang,
+        overwrite=args.overwrite,
+    )
 
     # Clear URLs file
     write_file(URLS_FILE)
