@@ -16,6 +16,7 @@ import logging
 import random
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import requests
 from rich.console import Console
@@ -47,6 +48,9 @@ from src.general_utils import (
     prepare_cloudscraper_session,
 )
 from src.progress_utils import create_progress_bar, create_progress_table
+
+if TYPE_CHECKING:
+    from argparse import Namespace
 
 logger = logging.getLogger(__name__)
 
@@ -142,13 +146,11 @@ def download_anime(
         run_in_parallel(process_video_url, episodes, job_progress, download_path)
 
 
-# pylint: disable=too-many-arguments
 async def process_anime_download(
     url: str,
+    args: Namespace,
     episodes_range: tuple = (None, None),
     episodes: list[int] | None = None,
-    custom_path: str | None = None,
-    language: str | None = None,
     *,
     overwrite: bool = False,
 ) -> None:
@@ -160,7 +162,7 @@ async def process_anime_download(
         episodes_range=episodes_range,
         episodes=episodes,
         soup=soup,
-        language=language,
+        language=args.language,
     )
     anime_name = crawler.extract_anime_name(soup, normalized_url)
     collected_episodes = await crawler.collect_episodes()
@@ -172,7 +174,7 @@ async def process_anime_download(
         )
         return
 
-    target_path = get_download_directory(anime_name, custom_path=custom_path)
+    target_path = get_download_directory(anime_name, custom_path=args.custom_path)
     if not overwrite:
         collected_episodes, skipped_count = filter_missing_episodes(
             collected_episodes,
@@ -191,7 +193,7 @@ async def process_anime_download(
             )
             return
 
-    download_path = create_download_directory(anime_name, custom_path=custom_path)
+    download_path = create_download_directory(anime_name, custom_path=args.custom_path)
     download_anime(anime_name, collected_episodes, download_path)
 
 
@@ -216,10 +218,9 @@ async def main() -> None:
     episodes = parse_episodes_list(args.episodes)
     await process_anime_download(
         args.url,
+        args,
         episodes_range=(args.start, args.end),
         episodes=episodes,
-        custom_path=args.custom_path,
-        language=args.lang,
         overwrite=args.overwrite,
     )
 

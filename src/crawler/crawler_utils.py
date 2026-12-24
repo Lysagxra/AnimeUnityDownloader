@@ -55,9 +55,7 @@ class MockResponse:
 
 def validate_url(url: str) -> str:
     """Validate a URL by ensuring it does not have a trailing slash."""
-    if url.endswith("/"):
-        return url.rstrip("/")
-    return url
+    return url.rstrip("/")
 
 
 def extract_host_domain(url: str) -> str:
@@ -168,7 +166,7 @@ async def fetch_with_retries(
         max_delay: float = 2.0,
     ) -> dict | None:
         if attempt < retries - 1:
-            delay = 2 ** attempt + random.uniform(min_delay, max_delay)  # noqa: S311
+            delay = 2**attempt + random.uniform(min_delay, max_delay)  # noqa: S311
             await asyncio.sleep(delay)
 
         return await fetch_with_cloudscraper(url, headers, params)
@@ -179,12 +177,15 @@ async def fetch_with_retries(
         headers.update(BASE_HEADERS)
 
     # First try with httpx
-    async with semaphore, httpx.AsyncClient(
-        headers=headers,
-        timeout=15,
-        follow_redirects=True,
-        verify=False,  # noqa: S501
-    ) as client:
+    async with (
+        semaphore,
+        httpx.AsyncClient(
+            headers=headers,
+            timeout=15,
+            follow_redirects=True,
+            verify=False,  # noqa: S501
+        ) as client,
+    ):
         for attempt in range(retries):
             try:
                 response = await client.get(url, params=params)
@@ -195,7 +196,7 @@ async def fetch_with_retries(
                     await retry_or_fallback(attempt, min_delay=1.0, max_delay=3.0)
 
                 elif attempt < retries - 1:
-                    delay = 2 ** attempt + random.uniform(1, 2)  # noqa: S311
+                    delay = 2**attempt + random.uniform(1, 2)  # noqa: S311
                     await asyncio.sleep(delay)
 
             except httpx.RequestError:

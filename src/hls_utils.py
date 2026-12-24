@@ -73,10 +73,12 @@ def select_best_rendition(master_url: str, headers: dict[str, str]) -> str:
 
     best_url, best_bandwidth = master_url, -1
     lines = response.text.splitlines()
+
     for indx, line in enumerate(lines):
         if line.startswith("#EXT-X-STREAM-INF") and indx + 1 < len(lines):
             match = re.search(r"BANDWIDTH=(\d+)", line)
             bandwidth = int(match.group(1)) if match else 0
+
             if bandwidth > best_bandwidth:
                 best_url = urljoin(master_url, lines[indx + 1].strip())
                 best_bandwidth = bandwidth
@@ -93,30 +95,47 @@ def get_playlist_duration(media_url: str, headers: dict[str, str]) -> float:
 
 
 def build_ffmpeg_command(
-    media_url: str, headers: dict[str, str], output_path: Path,
+    media_url: str,
+    headers: dict[str, str],
+    output_path: Path,
 ) -> list[str]:
     """Build the ffmpeg command that remuxes the HLS stream into an MP4 file."""
     header_lines = "".join(
         f"{key}: {value}\r\n" for key, value in headers.items() if key != "User-Agent"
     )
     return [
-        "ffmpeg", "-y", "-nostdin", "-loglevel", "error",
-        "-user_agent", headers["User-Agent"],
-        "-headers", header_lines,
-        "-i", media_url,
-        "-c", "copy", "-bsf:a", "aac_adtstoasc",
-        "-progress", "pipe:1", "-nostats",
+        "ffmpeg",
+        "-y",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-user_agent",
+        headers["User-Agent"],
+        "-headers",
+        header_lines,
+        "-i",
+        media_url,
+        "-c",
+        "copy",
+        "-bsf:a",
+        "aac_adtstoasc",
+        "-progress",
+        "pipe:1",
+        "-nostats",
         str(output_path),
     ]
 
 
 def track_ffmpeg_progress(
-    process: subprocess.Popen, duration: float, task_info: tuple,
+    process: subprocess.Popen,
+    duration: float,
+    task_info: tuple,
 ) -> None:
     """Update the progress bar from the ffmpeg `-progress` output."""
     job_progress, task, _ = task_info
     for line in process.stdout:
         key, _, value = line.strip().partition("=")
+
         if key == "out_time_us" and value.isdigit() and duration > 0:
             progress_percentage = min(int(value) / 1_000_000 / duration * 100, 99)
             job_progress.update(task, completed=progress_percentage)
@@ -135,7 +154,10 @@ def run_ffmpeg_with_progress(
     command = build_ffmpeg_command(media_url, headers, temp_path)
 
     with subprocess.Popen(  # noqa: S603
-        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
     ) as process:
         track_ffmpeg_progress(process, duration, task_info)
         stderr = process.stderr.read()

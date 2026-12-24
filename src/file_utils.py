@@ -33,6 +33,7 @@ def write_file(filename: str, content: str = "") -> None:
     with Path(filename).open("w", encoding="utf-8") as file:
         file.write(content)
 
+
 def sanitize_directory_name(directory_name: str) -> str:
     """Sanitize a given directory name.
 
@@ -41,7 +42,7 @@ def sanitize_directory_name(directory_name: str) -> str:
     """
     invalid_chars_dict = {
         "nt": r'[\\/:*?"<>|]',  # Windows
-        "posix": r"[/:]",       # macOS and Linux
+        "posix": r"[/:]",  # macOS and Linux
     }
     invalid_chars = invalid_chars_dict.get(os.name)
     return re.sub(invalid_chars, "_", directory_name)
@@ -61,11 +62,13 @@ def get_download_directory(
 
 
 def create_download_directory(
-    directory_name: str, custom_path: str | None = None,
+    directory_name: str,
+    custom_path: str | None = None,
 ) -> str:
     """Create a directory for downloads if it doesn't exist."""
     download_path = get_download_directory(
-        directory_name, custom_path=custom_path,
+        directory_name,
+        custom_path=custom_path,
     )
 
     try:
@@ -86,13 +89,14 @@ def normalize_episode_number(episode_number: str) -> str:
     leading zeros (e.g., '01' -> '1', '012.50' -> '12.5').
     """
     cleaned = episode_number.strip().lower()
+
     try:
         value = float(cleaned)
-        if value.is_integer():
-            return str(int(value))
-        return f"{value:g}"
+
     except ValueError:
         return cleaned
+
+    return str(int(value)) if value.is_integer() else f"{value:g}"
 
 
 def _extract_file_language(tag: str | None) -> str | None:
@@ -102,9 +106,11 @@ def _extract_file_language(tag: str | None) -> str | None:
     """
     if not tag:
         return None
+
     lowered = tag.lower()
     if lowered.startswith("sub_"):
         return "jpn"
+
     return LANGUAGE_ALIASES.get(lowered, lowered)
 
 
@@ -123,15 +129,16 @@ def get_existing_episodes(
             continue
 
         match = re.search(
-            EXISTING_EPISODE_PATTERN, entry.name, re.IGNORECASE,
+            EXISTING_EPISODE_PATTERN,
+            entry.name,
+            re.IGNORECASE,
         )
         if not match:
             continue
 
         file_lang = _extract_file_language(match.group("tag"))
         target_lang = (
-            LANGUAGE_ALIASES.get(language.lower(), language)
-            if language else None
+            LANGUAGE_ALIASES.get(language.lower(), language) if language else None
         )
 
         if (
@@ -154,7 +161,8 @@ def filter_missing_episodes(
     """Filter out episodes that already exist in the download directory."""
     existing = get_existing_episodes(download_path, language=language)
     missing = [
-        ep for ep in episodes
-        if normalize_episode_number(ep[0]) not in existing
+        episode
+        for episode in episodes
+        if normalize_episode_number(episode[0]) not in existing
     ]
     return missing, len(episodes) - len(missing)

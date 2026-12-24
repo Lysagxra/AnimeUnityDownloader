@@ -35,6 +35,7 @@ from .crawler_utils import (
 if TYPE_CHECKING:
     from bs4 import BeautifulSoup
 
+ANIME_ID_STR = "id"
 HEADERS = prepare_headers()
 logger = logging.getLogger(__name__)
 
@@ -84,11 +85,10 @@ class Crawler:
         self.host_domain = extract_host_domain(url)
         self.props = extract_inertia_props(page_soup)
 
-        if "id" not in self.props.get("anime", {}):
-            raise KeyError("id")
+        if ANIME_ID_STR not in self.props.get("anime", {}):
+            raise KeyError(ANIME_ID_STR)
 
-        self.start_episode = episodes_range[0]
-        self.end_episode = episodes_range[1]
+        self.episodes_range = episodes_range
         self.episodes = episodes
         self.language = self._resolve_language(language)
         self.semaphore = asyncio.Semaphore(CRAWLER_WORKERS)
@@ -182,7 +182,9 @@ class Crawler:
             language for language in available_languages if language != self.language
         ]
         hint = (
-            f" (use --lang {other_languages[0]} to switch)" if other_languages else ""
+            f" (use --language {other_languages[0]} to switch)"
+            if other_languages
+            else ""
         )
         Console().print(
             f"Language: {self.language} | Available: {available_text}{hint}",
@@ -294,14 +296,12 @@ class Crawler:
                 if _safe_float(episode[1]) in episodes_set
             ]
 
-        validate_episode_range(
-            self.start_episode,
-            self.end_episode,
-            self._get_num_episodes(),
-        )
+        start_episode = self.episodes_range[0]
+        end_episode = self.episodes_range[1]
+        validate_episode_range(start_episode, end_episode, self._get_num_episodes())
 
         return [
             episode
             for episode in episodes
-            if episode_in_range(episode[1], self.start_episode, self.end_episode)
+            if episode_in_range(episode[1], start_episode, end_episode)
         ]

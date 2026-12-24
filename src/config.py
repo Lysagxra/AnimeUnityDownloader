@@ -143,7 +143,7 @@ def add_common_arguments(parser: ArgumentParser) -> None:
         help="The directory where the downloaded content will be saved.",
     )
     parser.add_argument(
-        "--lang",
+        "--language",
         type=str,
         default=None,
         help=(

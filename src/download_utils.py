@@ -108,7 +108,9 @@ def save_file_with_progress(
                     if file_size > 0:
                         progress_percentage = (total_downloaded / file_size) * 100
                         job_progress.update(task, completed=progress_percentage)
+
         temp_path.replace(target_path)
+
     except BaseException:
         temp_path.unlink(missing_ok=True)
         raise
@@ -127,7 +129,10 @@ def manage_running_tasks(futures: dict, job_progress: Progress) -> None:
 
 
 def run_in_parallel(
-    func: callable, items: list, job_progress: Progress, *args: tuple,
+    func: callable,
+    items: list,
+    job_progress: Progress,
+    *args: tuple,
 ) -> None:
     """Execute a function in parallel for a list of items, updating progress."""
     num_items = len(items)
@@ -136,7 +141,9 @@ def run_in_parallel(
 
     with ThreadPoolExecutor(max_workers=DOWNLOAD_WORKERS) as executor:
         overall_task = job_progress.add_task(
-            f"[{TASK_COLOR}]Progress", total=num_items, visible=True,
+            f"[{TASK_COLOR}]Progress",
+            total=num_items,
+            visible=True,
         )
         for indx, item in enumerate(items):
             task = job_progress.add_task(
