@@ -187,6 +187,9 @@ class TestAtomicDownloadAndSkipFlow(unittest.IsolatedAsyncioTestCase):
             (base / "BORUTO_Ep_01_ITA.mp4").write_bytes(b"data")
             (base / "BORUTO_Ep_02_ITA.mp4").write_bytes(b"data")
 
+            args.custom_path = tmpdir
+            args.language = "ita"
+
             with patch.object(
                 anime_downloader,
                 "fetch_page_httpx",
@@ -196,8 +199,7 @@ class TestAtomicDownloadAndSkipFlow(unittest.IsolatedAsyncioTestCase):
                     with patch("rich.console.Console.print"):
                         await anime_downloader.process_anime_download(
                             "https://animeunity.cv/anime/22-boruto",
-                            custom_path=tmpdir,
-                            language="ita",
+                            args,
                         )
                         mock_dl.assert_not_called()
 

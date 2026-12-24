@@ -295,6 +295,7 @@ class TestCrawlerLanguageAndPagination(unittest.IsolatedAsyncioTestCase):
             },
         }
         soup = make_inertia_soup(props)
+        args.language="ita"
 
         with (
             patch(
@@ -310,7 +311,7 @@ class TestCrawlerLanguageAndPagination(unittest.IsolatedAsyncioTestCase):
         ):
             await process_anime_download(
                 "https://animeunity.cv/anime/1-test",
-                language="ita",
+                args,
             )
 
         mock_create_dir.assert_not_called()
