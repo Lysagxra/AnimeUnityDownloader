@@ -371,6 +371,64 @@ class TestCrawlerLanguageAndPagination(unittest.IsolatedAsyncioTestCase):
         call_kwargs = mock_fetch.call_args.kwargs
         self.assertEqual(call_kwargs.get("params"), {"start": 1})
 
+    async def test_selects_hidden_video_matching_language(self) -> None:
+        """Verify hidden videos are selected if they match the language."""
+        ep = self.make_episode(
+            2,
+            [
+                {"id": 108584, "language": "ita", "is_hidden": True},
+                {"id": 482, "language": "jpn", "is_hidden": False},
+            ],
+        )
+        self.assertEqual(
+            Crawler.extract_available_languages([ep]),
+            ["ita", "jpn"],
+        )
+        props = {
+            "anime": {"id": 22, "title": "Boruto"},
+            "video": {"id": 108583, "language": "ita"},
+            "loadedEpisodes": {
+                "episodes": [ep],
+                "start": 1,
+                "tab_size": 120,
+                "total": 1,
+            },
+        }
+        crawler = self._make_crawler(props, language="ita")
+        with patch("rich.console.Console.print"):
+            episodes = await crawler.collect_episodes()
+        self.assertEqual(
+            episodes,
+            [("2", "https://animeunity.cv/episode-videos/108584/download")],
+        )
+
+    async def test_prefers_visible_over_hidden_for_same_language(self) -> None:
+        """Verify visible videos are preferred over hidden ones."""
+        ep = self.make_episode(
+            1,
+            [
+                {"id": 101, "language": "ita", "is_hidden": True},
+                {"id": 102, "language": "ita", "is_hidden": False},
+            ],
+        )
+        props = {
+            "anime": {"id": 22, "title": "Boruto"},
+            "video": {"id": 102, "language": "ita"},
+            "loadedEpisodes": {
+                "episodes": [ep],
+                "start": 1,
+                "tab_size": 120,
+                "total": 1,
+            },
+        }
+        crawler = self._make_crawler(props, language="ita")
+        with patch("rich.console.Console.print"):
+            episodes = await crawler.collect_episodes()
+        self.assertEqual(
+            episodes,
+            [("1", "https://animeunity.cv/episode-videos/102/download")],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

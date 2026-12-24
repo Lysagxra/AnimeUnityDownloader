@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 import requests
+from rich.console import Console
 from rich.live import Live
 
 from src.config import (
@@ -35,7 +36,11 @@ from src.download_utils import (
     run_in_parallel,
     save_file_with_progress,
 )
-from src.file_utils import create_download_directory
+from src.file_utils import (
+    create_download_directory,
+    filter_missing_episodes,
+    get_download_directory,
+)
 from src.general_utils import (
     clear_terminal,
     fetch_page_httpx,
@@ -137,12 +142,15 @@ def download_anime(
         run_in_parallel(process_video_url, episodes, job_progress, download_path)
 
 
+# pylint: disable=too-many-arguments
 async def process_anime_download(
     url: str,
     episodes_range: tuple = (None, None),
     episodes: list[int] | None = None,
     custom_path: str | None = None,
     language: str | None = None,
+    *,
+    overwrite: bool = False,
 ) -> None:
     """Process the download of an anime from the specified URL."""
     normalized_url = validate_url(url)
@@ -163,6 +171,25 @@ async def process_anime_download(
             crawler.language,
         )
         return
+
+    target_path = get_download_directory(anime_name, custom_path=custom_path)
+    if not overwrite:
+        collected_episodes, skipped_count = filter_missing_episodes(
+            collected_episodes,
+            target_path,
+            language=crawler.language,
+        )
+        if skipped_count:
+            Console().print(
+                f"Skipping {skipped_count} already downloaded episode(s) "
+                f"in {target_path}.",
+            )
+        if not collected_episodes:
+            Console().print(
+                f"All requested episodes for '{anime_name}' "
+                f"({crawler.language}) are already downloaded.",
+            )
+            return
 
     download_path = create_download_directory(anime_name, custom_path=custom_path)
     download_anime(anime_name, collected_episodes, download_path)
@@ -193,6 +220,7 @@ async def main() -> None:
         episodes=episodes,
         custom_path=args.custom_path,
         language=args.lang,
+        overwrite=args.overwrite,
     )
 
 
