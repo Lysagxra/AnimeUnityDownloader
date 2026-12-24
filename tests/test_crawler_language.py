@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import html
 import json
 import sys
@@ -295,7 +296,7 @@ class TestCrawlerLanguageAndPagination(unittest.IsolatedAsyncioTestCase):
             },
         }
         soup = make_inertia_soup(props)
-        args.language="ita"
+        args = argparse.Namespace(language="ita")
 
         with (
             patch(
